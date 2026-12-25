@@ -1,0 +1,15 @@
+// assets/<id>/<id>.bin (từ Blender) -> pack.bin nén gọn
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { MeshoptEncoder as E } from 'meshoptimizer'; await E.ready;
+export function packActor(id) {
+  const b = fs.readFileSync(`assets/${id}/${id}.bin`), hl = b.readUInt32LE(0), H = JSON.parse(b.subarray(4, 4 + hl)), D = b.subarray(4 + hl), out = [];
+  for (const h of H.parts) {
+    const n = h.v, a = (o, C, l) => new C(D.buffer.slice(D.byteOffset + o, D.byteOffset + o + l * C.BYTES_PER_ELEMENT)); let o = h.o; const P = a(o, Float32Array, n * 3); o += n * 12; const U = a(o, Float32Array, n * 2); o += n * 8; const N = a(o, Uint8Array, n * 4); o += n * 4; const I4 = a(o, Uint8Array, n * 4); o += n * 4; const W = a(o, Uint8Array, n * 4); o += n * 4; const C = a(o, Uint8Array, n * 4); o += n * 4; const I = a(o, Uint32Array, h.i), MR = h.m ? a(o + h.i * 4, Float32Array, n * h.m * 6) : null;
+    const lo = Array(5).fill(1e9), hi = Array(5).fill(-1e9), at = (i, c) => c < 3 ? P[i * 3 + c] : U[i * 2 + c - 3]; for (let i = 0; i < n; i++) for (let c = 0; c < 5; c++) { lo[c] = Math.min(lo[c], at(i, c)); hi[c] = Math.max(hi[c], at(i, c)); } const sz = hi.map((x, c) => x - lo[c] || 1);
+    const [rm, m] = E.reorderMesh(I, true, true), v = new Uint8Array(m * 28), u16 = new Uint16Array(v.buffer);
+    for (let s = 0; s < n; s++) { const i = rm[s]; if (i === 0xffffffff) continue; for (let c = 0; c < 5; c++) u16[i * 14 + (c < 3 ? c : c + 1)] = Math.round((at(s, c) - lo[c]) / sz[c] * 65535); for (let c = 0; c < 4; c++) { v[i * 28 + 12 + c] = N[s * 4 + c]; v[i * 28 + 16 + c] = I4[s * 4 + c]; v[i * 28 + 20 + c] = W[s * 4 + c]; v[i * 28 + 24 + c] = C[s * 4 + c]; } }
+    const ev = E.encodeVertexBuffer(v, m, 28), ei = E.encodeIndexBuffer(new Uint8Array(I.buffer), I.length, 4); Object.assign(h, { v: m, lo, sz, bv: ev.length, bi: ei.length }); delete h.o; out.push(ev, ei);
+    // cử động mặt: mỗi biểu cảm = độ lệch vị trí (int16) + pháp tuyến (int8), xếp theo từng kênh cho dễ nén
+    if (h.m) { h.ms = []; for (let t = 0; t < h.m; t++) { let mx = 1e-9; for (let s = 0; s < n; s++) for (let c = 0; c < 3; c++) mx = Math.max(mx, Math.abs(MR[(s * h.m + t) * 6 + c])); h.ms.push(mx); const p = new Int16Array(m * 3), q = new Int8Array(m * 3); for (let s = 0; s < n; s++) { const i = rm[s]; if (i === 0xffffffff) continue; for (let c = 0; c < 3; c++) { p[c * m + i] = Math.round(MR[(s * h.m + t) * 6 + c] / mx * 32767); q[c * m + i] = Math.round(Math.max(-2, Math.min(2, MR[(s * h.m + t) * 6 + 3 + c])) * 63); } } const pb = new Uint8Array(p.buffer), sh = new Uint8Array(pb.length); for (let i = 0; i < m * 3; i++) { sh[i] = pb[i * 2]; sh[m * 3 + i] = pb[i * 2 + 1]; } out.push(sh, new Uint8Array(q.buffer)); } }
+  }
+  const j = Buffer.from(JSON.stringify(H)), l = Buffer.alloc(4); l.writeUInt32LE(j.length); const r = zlib.deflateRawSync(Buffer.concat([l, j, ...out]), { level: 9 }); fs.writeFileSync(`assets/${id}/pack.bin`, r); return `${id}: ${(r.length / 1e6).toFixed(2)} MB, ${H.parts.reduce((s, p) => s + p.i / 3, 0)} tam giác`;
+}
