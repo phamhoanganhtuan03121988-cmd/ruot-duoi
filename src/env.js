@@ -4,10 +4,10 @@ import { U, FOG_GLSL } from './materials.js';
 
 const c = (h) => new THREE.Color(h);
 export const PALETTES = [
-  { name: 'Hoàng hôn', top: c(0x2f6f9e), mid: c(0xe9a765), hor: c(0xe2a26c), sun: c(0xffb468), sunI: 4.6, sunFog: c(0xffb765).multiplyScalar(1.45), hemiS: c(0x9cc0e0), hemiG: c(0x6a5a38), hemiI: 1.0, dens: .0098, water: c(0x1d4a46), elev: .42, az: .55, night: 0, exp: 1.0, disc: 1 },
-  { name: 'Chạng vạng', top: c(0x1f2058), mid: c(0xc2546a), hor: c(0xb0607c), sun: c(0xff7e55), sunI: 3.4, sunFog: c(0xff7a55).multiplyScalar(1.25), hemiS: c(0x8a7ad0), hemiG: c(0x54354a), hemiI: 1.05, dens: .0108, water: c(0x2a2450), elev: .26, az: .1, night: .55, exp: 1.05, disc: 1 },
-  { name: 'Đêm trăng', top: c(0x050b20), mid: c(0x1b3f66), hor: c(0x1e4a63), sun: c(0x9cc4ff), sunI: 2.3, sunFog: c(0x5f9fd0).multiplyScalar(.75), hemiS: c(0x4a7ab8), hemiG: c(0x16302c), hemiI: 1.0, dens: .0112, water: c(0x06202c), elev: .6, az: -.6, night: 1, exp: 1.18, disc: .55 },
-  { name: 'Bình minh', top: c(0x4f9ed0), mid: c(0xf4d6b0), hor: c(0xcfe0cf), sun: c(0xfff0cc), sunI: 4.4, sunFog: c(0xfff0c8).multiplyScalar(1.2), hemiS: c(0xb8dcf0), hemiG: c(0x5a6a3a), hemiI: 1.15, dens: .0105, water: c(0x2f6a5c), elev: .55, az: -.9, night: 0, exp: .95, disc: 1 },
+  { name: 'Nắng mai', top: c(0x2d7fc4), mid: c(0xa8d2e2), hor: c(0xf2ddb8), sun: c(0xffe2b0), sunI: 4.5, sunFog: c(0xffdca4).multiplyScalar(1.15), hemiS: c(0xb4d8f2), hemiG: c(0x7c6a44), hemiI: 1.15, dens: .0074, water: c(0x1c6a5e), elev: .5, az: .55, night: 0, exp: .96, disc: 1 },
+  { name: 'Hoàng hôn', top: c(0x3a4f96), mid: c(0xee8f6a), hor: c(0xf0a873), sun: c(0xffa060), sunI: 4.2, sunFog: c(0xff9c5c).multiplyScalar(1.35), hemiS: c(0xa8a4e0), hemiG: c(0x6a4a3c), hemiI: 1.05, dens: .0086, water: c(0x2a4058), elev: .3, az: .2, night: .4, exp: 1.02, disc: 1 },
+  { name: 'Đêm hoa đăng', top: c(0x060a24), mid: c(0x24356e), hor: c(0x3a3a68), sun: c(0xa9c4ff), sunI: 2.2, sunFog: c(0x8a90d8).multiplyScalar(.7), hemiS: c(0x5c74c0), hemiG: c(0x3a2430), hemiI: 1.05, dens: .0092, water: c(0x0a1c34), elev: .6, az: -.6, night: 1, exp: 1.18, disc: .55 },
+  { name: 'Sương sớm', top: c(0x6aaed0), mid: c(0xf2dcc8), hor: c(0xe2e0d6), sun: c(0xfff0d0), sunI: 4.2, sunFog: c(0xfff0d0).multiplyScalar(1.12), hemiS: c(0xc0dcec), hemiG: c(0x6e6a48), hemiI: 1.15, dens: .0098, water: c(0x3a7a70), elev: .5, az: -.9, night: 0, exp: .94, disc: 1 },
 ];
 
 export class Env {

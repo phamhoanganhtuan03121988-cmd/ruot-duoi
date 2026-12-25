@@ -5,10 +5,12 @@ import { Hero, HEROES } from './cast.js';
 import { Actor, hasActor } from './actor.js';
 import { Beast } from './nghe.js';
 import { Env } from './env.js';
-import { World, warmup, WATER_Y, mistMat, haloMat } from './world.js';
+import { World, warmup, WATER_Y, mistMat, haloMat, lampMat } from './world.js';
 import { Particles, Post } from './fx.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
+import { buildCity } from './codo.js';
+import { Title } from './title.js';
 import { animateDetails } from './character-detail.js';
 
 const KEY = 'ruot-duoi-v1';
@@ -19,8 +21,8 @@ const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'),
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const mark = (n) => (window.MK ??= []).push([n, performance.now() | 0]); mark('modules');
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .1, 600);
-buildProps(); mark('props');
-const env = new Env(scene, renderer), world = new World(scene), fx = new Particles(scene), post = new Post(renderer, scene, cam), audio = new Audio(save);
+buildProps(); buildCity(); mark('props');
+const env = new Env(scene, renderer), world = new World(scene), fx = new Particles(scene), post = new Post(renderer, scene, cam), audio = new Audio(save), title = new Title(scene);
 
 // ---- vật phẩm ----
 const glow = (col, s) => { const m = haloMat.clone(); m.color.set(col).multiplyScalar(1.3); m.opacity = .6; const p = new THREE.Sprite(m); p.scale.setScalar(s); return p; };
@@ -165,18 +167,19 @@ function step(dt) {
   animateDetails(hero, beast, T, S.mode === 'run' ? S.speed : 0);
   // camera
   S.shake = Math.max(0, S.shake - dt * 1.6); const sh = S.shake * S.shake * .35;
-  if (S.mode === 'menu') { const a = -.55 + Math.sin(S.menuT * .12) * .5, wide = innerWidth > innerHeight * 1.15, c = hero.face ? THREE.MathUtils.smoothstep(Math.sin(S.menuT * .42 - .9), -.1, .75) : 0, R = (wide ? 4.1 : 6.6) * (1 - c * (wide ? .56 : .46)); camP.set(pos.x + Math.sin(a) * -R, 1.35 + c * .20 + Math.sin(S.menuT * .2) * .15, pos.z - Math.cos(a) * R); cam.position.copy(camP); look.set(pos.x, 1.2 + c * .30, pos.z); if (wide) { tmp.set(-Math.cos(a), 0, Math.sin(a)); look.addScaledVector(tmp, -1.15 * (1 - c * .52)); } else look.y = 1.0 + c * .26; cam.lookAt(look); cam.fov = 48; heroG.rotation.y = a * .8 - .15; }
+  if (S.mode === 'menu') { const a = -.55 + Math.sin(S.menuT * .12) * .5, wide = innerWidth > innerHeight * 1.15, c = hero.face ? THREE.MathUtils.smoothstep(Math.sin(S.menuT * .42 - .9), -.1, .75) : 0, R = (wide ? 4.1 : 6.6) * (1 - c * (wide ? .56 : .46)); camP.set(pos.x + Math.sin(a) * -R, 1.35 + c * .20 + Math.sin(S.menuT * .2) * .15, pos.z - Math.cos(a) * R); cam.position.copy(camP); look.set(pos.x, 1.2 + c * .30, pos.z); if (wide) { tmp.set(-Math.cos(a), 0, Math.sin(a)); look.addScaledVector(tmp, -1.15 * (1 - c * .52)); } else look.y = 1.0 + c * .26; cam.lookAt(look); cam.fov = 48; heroG.rotation.y = a * .8 - .15; title.place(cam, cam.position.distanceTo(tmp.set(pos.x, cam.position.y, pos.z)) + .9, wide); }
   else {
     const close = THREE.MathUtils.clamp((7.5 - S.gap) / 4.5, 0, 1), dist = 5.4 + close * 3.4 + (S.pw.boost > 0 ? .9 : 0), hgt = 3.05 + close * 2.0; const lx = S.x * .62; seg.world(S.s, lx, 0, tmp); if (S.dead === 'fall') tmp.y = Math.max(S.y * .4, -2.4);
     camP.copy(tmp).addScaledVector(fwd, -dist); camP.y += hgt + Math.max(0, S.y) * .28; const k = S.camInit === S.seg ? 1 : 1; cam.position.x = damp(cam.position.x, camP.x, 26 * k, dt); cam.position.z = damp(cam.position.z, camP.z, 26 * k, dt); cam.position.y = damp(cam.position.y, camP.y, 9, dt);
     look.copy(cam.position).addScaledVector(fwd, 10); look.y = cam.position.y - 2.25 - close * 1.5 - (S.dead ? 2.2 * Math.min(1, S.deadT) : 0); if (S.dead) { look.lerp(pos, .5); } look.x += (Math.random() - .5) * sh * 6; look.y += (Math.random() - .5) * sh * 6; if (S.dead === 'eat') { const q = THREE.MathUtils.smoothstep(S.deadT, 0, .9), a = 2.45 * q, r = 5.6 - 1.2 * q; cam.position.set(pos.x - Math.sin(S.yaw + a) * -r, 3.2 - 1.9 * q, pos.z + Math.cos(S.yaw + a) * r); look.set(bp.x, 1.5, bp.z).lerp(pos, .4); look.y = 1.25; look.x += (Math.random() - .5) * sh * 3; } cam.lookAt(look); cam.rotateZ(S.lean * -.10); const f = 60 + (S.speed - 11) * .85 + (S.pw.boost > 0 ? 9 : 0); cam.fov = damp(cam.fov, cam.aspect < 1 ? f + 12 : f, 5, dt);
   }
+  title.front(hero.root, S.mode === 'menu'); title.mesh.visible = !!title.ready && S.mode === 'menu' && ui.cur === 'menu';
   cam.updateProjectionMatrix();
   // thời gian trong ngày
   const kp = S.pal0 + S.dist / PAL_LEN, nm = env.set(kp); if (nm !== palName) { if (palName && S.mode === 'run') ui.toast(nm); palName = nm; }
-  mistMat.color.copy(env.cur.hor).lerp(env.cur.sunFog, .3); mistMat.opacity = .42; env.follow(S.mode === 'menu' ? tmp.set(0, 0, 14) : pos, fwd);
+  mistMat.color.copy(env.cur.hor).lerp(env.cur.sunFog, .3); mistMat.opacity = .24; M.lamp.emissiveIntensity = .55 + 1.5 * env.cur.night; lampMat.opacity = .10 + .42 * env.cur.night; env.follow(S.mode === 'menu' ? tmp.set(0, 0, 14) : pos, fwd);
   // lá rơi / đom đóm
-  if (Math.random() < dt * 26) { const a = (Math.random() - .5) * 18, d = 6 + Math.random() * 26, x = cam.position.x + fwd.x * d - fwd.z * a, z = cam.position.z + fwd.z * d + fwd.x * a; if (Math.random() < env.cur.night) fx.emit(x, Math.random() * 3.5, z, Math.random() - .5, (Math.random() - .3) * .6, Math.random() - .5, 3, .16, 1.1, 1.9, .4); else fx.emit(x, 3 + Math.random() * 5, z, Math.random() - .5, -.7, Math.random() - .5, 4, .13, .42, .34, .1, 0, 0, .9); }
+  if (Math.random() < dt * 26) { const a = (Math.random() - .5) * 18, d = 6 + Math.random() * 26, x = cam.position.x + fwd.x * d - fwd.z * a, z = cam.position.z + fwd.z * d + fwd.x * a; if (Math.random() < env.cur.night) fx.emit(x, Math.random() * 3.5, z, Math.random() - .5, (Math.random() - .3) * .6, Math.random() - .5, 3, .16, 1.1, 1.9, .4); else fx.emit(x, 3 + Math.random() * 5, z, Math.random() - .5, -.7, Math.random() - .5, 4, .12, ...(Math.random() < .7 ? [.95, .22, .16] : [1, .55, .6]), 0, 0, .9); }
   for (const s of world.segs) for (const it of s.items) if (it.obj && !it.got) { const i = it.obj.getObjectByName('i'); i.rotation.y = T * 2.6; it.obj.position.y = it.y + Math.sin(T * 3 + it.s) * .12; }
   fx.update(dt);
 }

@@ -30,5 +30,5 @@
 - Đổi `GAIT` hoặc tỉ lệ chân: chạy `do-nhip-chay.mjs` (cần puppeteer-core, ghi ra bob.json) rồi `do-nhip-chay.py`, chép kết quả vào `BOB`.
 
 ## Đầu, tay, răng, mi từ Humanoit (25/12/2026)
-Thư mục `humanoit/`: `doc.py` đọc file GLB xuất từ Humanoit → `hd.py` giảm lưới, nướng ảnh → `hx.py` ghép với áo quần, ba lô của gói cũ ra `ti.bin` → `ghep.sh` đưa vào `assets/ti` và build. `warp.py` chỉnh nét mặt lúc nghỉ và cỡ mắt, bảng `C` trong `hd.py` là sáu biểu cảm, `loi.json` là các lọn tóc.
+Thư mục `humanoit/`: `doc.py` đọc file GLB xuất từ Humanoit → `hd.py` giảm lưới, nướng ảnh → `hx.py` ghép với áo quần, ba lô của gói cũ ra `ti.bin` → `ghep.sh` đưa vào `assets/ti` và build. `warp.py` chỉnh nét mặt lúc nghỉ và cỡ mắt, bảng `C` trong `hd.py` là sáu biểu cảm, `toc.py` là các lọn tóc trước và hai bên, `loi.json` là đường lọn sau gáy.
 Các script còn dùng đường dẫn thư mục tạm và cần file GLB (72 MB) không lưu ở đây. Bộ mặt theo điều khoản Epic, chỉ dùng cho game cá nhân này.

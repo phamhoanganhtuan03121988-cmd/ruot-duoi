@@ -11,6 +11,19 @@ C={'happy':dict(mouthSmileLeft=.85,mouthSmileRight=.85,cheekSquintLeft=.5,cheekS
 'tired':dict(jawOpen=.30,browInnerUp=.55,eyeBlinkLeft=.28,eyeBlinkRight=.28,mouthLowerDownLeft=.2,mouthLowerDownRight=.2,cheekSquintLeft=.2,cheekSquintRight=.2),
 'blink':dict(eyeBlinkLeft=1.,eyeBlinkRight=1.)}
 OUT={}
+def de(uv,n=2048):
+    g=np.full((n,n),-1,np.int32); bad={}
+    for i,t in enumerate(uv*n):
+        a,b=np.floor(t.min(0)).astype(int),np.ceil(t.max(0)).astype(int); xs,ys=np.meshgrid(np.arange(a[0],b[0]+1),np.arange(a[1],b[1]+1)); q=np.stack([xs,ys],-1)+.5; d=(t[1,0]-t[0,0])*(t[2,1]-t[0,1])-(t[2,0]-t[0,0])*(t[1,1]-t[0,1])
+        if abs(d)<1e-9: continue
+        w1=((q[...,0]-t[0,0])*(t[2,1]-t[0,1])-(t[2,0]-t[0,0])*(q[...,1]-t[0,1]))/d; w2=((t[1,0]-t[0,0])*(q[...,1]-t[0,1])-(q[...,0]-t[0,0])*(t[1,1]-t[0,1]))/d; m=(w1>1e-3)&(w2>1e-3)&(w1+w2<.999)&(xs>=0)&(ys>=0)&(xs<n)&(ys<n)
+        X,Y=xs[m],ys[m]; o=g[Y,X]; k=o>=0; bad[i]=int(k.sum()); g[Y,X]=i
+    return np.array([i for i,v in bad.items() if v>0],int)
+def go_de(o):
+    for _ in range(4):
+        me=o.data; nl=len(me.loops); uv=np.empty(nl*2,np.float32); me.uv_layers.active.data.foreach_get('uv',uv); uv=uv.reshape(-1,3,2); b=de(uv); print('MID lech de',len(b))
+        if len(b)<3: break
+        uv[b]+=np.array([2.+_,2.]); me.uv_layers.active.data.foreach_set('uv',uv.ravel()); pack(o,.003,False)
 def mk(nm,P,F,uv=None,col=None):
     me=bpy.data.meshes.new(nm); me.from_pydata([],[],[]); me.vertices.add(len(P)); me.vertices.foreach_set('co',P.astype(np.float32).ravel()); me.loops.add(len(F)*3); me.loops.foreach_set('vertex_index',F.ravel().astype(np.int32)); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start',np.arange(len(F))*3); me.update(calc_edges=True); me.validate()
     if uv is not None: me.uv_layers.new(name='u').data.foreach_set('uv',uv[F.ravel()].astype(np.float32).ravel())
@@ -55,11 +68,16 @@ w=os.environ.get('W','head,hand,teeth,rest').split(',')
 if os.path.exists('hn/lo.npz'): OUT.update(np.load('hn/lo.npz'))
 if 'head' in w:
     t_=tr(P0,'body'); hk_=(t_[:,2]>1.386)&((abs(t_[:,0])<.088)|(t_[:,2]>1.435))&(abs(t_[:,0])<.12)&(W0[:,[JS.index(n) for n in JS if 'Arm' in n or 'Shoulder' in n or 'Hand' in n]].sum(1)<.6)
-    u,f=sub(F0,hk_); P=t_[u]; n0_=tr(P0); Mo=np.concatenate([mor('body')[:,u],(t_-n0_)[None,u]]); PN=n0_[u]; P=PN; print('MID dau',P.min(0),P.max(0)); face=lambda p:np.maximum(ss(-.02,-.05,p[:,1])*ss(1.485,1.50,p[:,2])*ss(1.625,1.60,p[:,2]),(.0 if 0 else .35)*ss(.066,.071,abs(p[:,0]))*ss(1.52,1.53,p[:,2])*ss(1.61,1.60,p[:,2]))
-    o,M,W=low('head',PN,f,Mo,np.ones((len(u),1)),30000,face); tick('giam'); pack(o,.003,True); hi=mk('hi',P,f,R['body_uv'][u]*[1,-1]+[0,1]); himat(hi,'../hw/tx/1.png','../hw/tx/2.png'); br=mk('br',tr(R['brow_p']),R['brow_i'].reshape(-1,3)); himat(br,flat=(.012,.008,.007)); brs=[br]
+    u,f=sub(F0,hk_); P=t_[u]; n0_=tr(P0); Mo=np.concatenate([mor('body')[:,u],(t_-n0_)[None,u]]); PN=n0_[u]
+    T1=t_[u]; _,ia_,iv_=np.unique(np.round(PN*2e6).astype(np.int64),axis=0,return_index=True,return_inverse=True); iv_=iv_.ravel(); fw_=iv_[f]; Q=T1[ia_].copy(); Q0=Q.copy(); nq=len(Q); ed=np.concatenate([fw_[:,[0,1]],fw_[:,[1,2]],fw_[:,[2,0]]]); ed=np.concatenate([ed,ed[:,::-1]]); dg=np.maximum(np.bincount(ed[:,0],minlength=nq),1)[:,None]
+    # làm phẳng rãnh mũi - má
+    A_=np.array([.0225,-.046]); B_=np.array([.0400,-.084]); ab=B_-A_; pq=np.stack([abs(Q[:,0]),Q[:,2]-ZE],1)-A_; tt=np.clip(pq@ab/(ab@ab),0,1); dd=np.linalg.norm(pq-tt[:,None]*ab,axis=1); wt=(ss(.0125,.004,dd)*(Q[:,1]<-.035)*ss(.0175,.0215,abs(Q[:,0]))*ss(.0085,.0150,np.hypot(abs(Q[:,0])-.0285,Q[:,2]-ZE+.0735)))[:,None]
+    for _ in range(110): av=np.stack([np.bincount(ed[:,0],Q[ed[:,1],c],nq) for c in range(3)],1)/dg; Q=Q+.7*wt*(av-Q)
+    dl=(Q-Q0)[iv_]; print('MID lech ranh mm',round(np.abs(dl).max()*1000,2)); PN=PN+dl; P=PN; print('MID dau',P.min(0),P.max(0)); face=lambda p:np.maximum(ss(-.02,-.05,p[:,1])*ss(1.485,1.50,p[:,2])*ss(1.625,1.60,p[:,2]),(.0 if 0 else .35)*ss(.066,.071,abs(p[:,0]))*ss(1.52,1.53,p[:,2])*ss(1.61,1.60,p[:,2]))
+    o,M,W=low('head',PN,f,Mo,np.ones((len(u),1)),30000,face); tick('giam'); pack(o,.003,True); go_de(o); hi=mk('hi',P,f,R['body_uv'][u]*[1,-1]+[0,1]); himat(hi,'../hw/tx/1.png','../hw/tx/2.png'); br=mk('br',tr(R['brow_p']),R['brow_i'].reshape(-1,3)); himat(br,flat=(.012,.008,.007)); brs=[br]
     for dz in (.0013,-.0010,.0024):
         q=tr(R['brow_p']); q[:,2]+=dz*ss(.052,.030,abs(q[:,0])); q[:,1]-=.0004; b_=mk('br',q,R['brow_i'].reshape(-1,3)); himat(b_,flat=(.012,.008,.007)); brs.append(b_)
-    c=bake2(o,[hi]+brs,2048,'c',.005,12); c0=c; hi2=bake2(o,[hi],1024,'n',.003,4); save('head_n',hi2,86); tick('nuong'); SC.render.bake.use_selected_to_active=False; pos=bake(o,1024,'pos'); np.save('hn/headpos.npy',pos.astype(np.float32)); z=pos[...,2].repeat(2,0).repeat(2,1); md=np.median(c0[(z>1.44)&(z<1.47)][:,:3],0); 
+    c=bake2(o,[hi],2048,'c',.005,12); c0=c; hi2=bake2(o,[hi],1024,'n',.003,4); save('head_n',hi2,86); tick('nuong'); SC.render.bake.use_selected_to_active=False; pos=bake(o,1024,'pos'); np.save('hn/headpos.npy',pos.astype(np.float32)); np.save('hn/headpos2.npy',bake(o,2048,'pos').astype(np.float32)); z=pos[...,2].repeat(2,0).repeat(2,1); md=np.median(c0[(z>1.44)&(z<1.47)][:,:3],0); 
     SC.render.bake.use_selected_to_active=True; b0=co(o); setco(o,b0+M[5]); setco(hi,P+Mo[5]); c2=bake2(o,[hi],2048,'c',.0010,12); n2=bake2(o,[hi],1024,'n',.0010,4)
     EC_=[tr((R[f'eye{e}_p'].min(0)+R[f'eye{e}_p'].max(0))[None]/2)[0] for e in 'RL']; em=np.zeros(pos.shape[:2])
     for e in EC_: dx,dy,dz=[pos[...,i]-e[i] for i in range(3)]; em=np.maximum(em,ss(.030,.026,np.abs(dx))*ss(.0115,.0095,dz)*ss(-.017,-.013,dz)*(np.abs(dy)<.03))

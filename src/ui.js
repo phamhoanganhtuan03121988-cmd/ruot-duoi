@@ -7,8 +7,8 @@ export class UI {
     this.g = g; const { save } = g; this.cur = '';
     $('#ui').innerHTML = `
 <section id="menu" class="scr"><div class="purse">${COIN}<b class="wc"></b>${GEM}<b class="wg"></b></div>
- <header><p class="sub">Bí mật ngôi đền cổ</p><h1>Rượt<br>Đuổi</h1><p class="best"></p></header>
- <nav><button class="btn main" data-a="start">Chạy ngay</button><div class="row"><button class="btn" data-a="shop">Nâng cấp</button><button class="btn" data-a="heroes">Nhân vật</button><button class="btn" data-a="opts">Cài đặt</button></div></nav>
+ <header><p class="sub">Bí mật cố đô</p><h1>CATCH</h1></header>
+ <nav><p class="best"></p><button class="btn main" data-a="start">Chạy ngay</button><div class="row"><button class="btn" data-a="shop">Nâng cấp</button><button class="btn" data-a="heroes">Nhân vật</button><button class="btn" data-a="opts">Cài đặt</button></div></nav>
  <p class="keys"><kbd>←</kbd><kbd>→</kbd> đổi làn, rẽ ở khúc cua <kbd>↑</kbd> nhảy <kbd>↓</kbd> trượt<span class="touch">Vuốt trái, phải để đổi làn và rẽ. Vuốt lên nhảy, vuốt xuống trượt.</span></p></section>
 <section id="hud" class="scr"><div class="tl"><div class="score">0</div><div class="dist">0 m</div></div><div class="tr"><span class="cc">${COIN}<b>0</b></span><span class="gg">${GEM}<b>0</b></span><button class="ic" data-a="pause" aria-label="Tạm dừng"><i></i><i></i></button></div><div class="pws"></div><div class="arrow"></div></section>
 <section id="pause" class="scr dim"><div class="card"><h2>Tạm dừng</h2><button class="btn main" data-a="resume">Chạy tiếp</button><button class="btn" data-a="start">Chơi lại từ đầu</button><button class="btn" data-a="menu">Về màn hình chính</button></div></section>

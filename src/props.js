@@ -154,16 +154,11 @@ function blocker() { // tượng nghê đá chắn 1 làn
 }
 function vent() { return merge([T(block(1.7, .16, 1.1, .05), 0x8d8580, mtx([0, .05, 0])), T(cyl(.62, .7, .22, 14), 0x4a4340, mtx([0, .14, 0], [0, 0, 0], [1.15, 1, .7])), T(new THREE.TorusGeometry(.55, .09, 6, 16), 0x6a5c50, mtx([0, .26, 0], [1.57, 0, 0], [1.2, .7, 1]))]); }
 function flames(n = 3, w = 1.1, h = 1.7) { const a = []; for (let i = 0; i < n; i++) { const g = new THREE.PlaneGeometry(w, h).toNonIndexed(); g.applyMatrix4(mtx([0, h / 2, 0], [0, i / n * 3.1416, 0])); a.push(g); } return merge(a); }
-function coin() {
-  // Huy chương cổ: mặt trời, vòng hạt và gờ đúc nổi giúp dễ nhận ra từ xa.
-  const s = new THREE.Shape(); s.absarc(0, 0, .32, 0, Math.PI * 2);
-  const g = new THREE.ExtrudeGeometry(s, { depth: .07, bevelEnabled: true, bevelSize: .022, bevelThickness: .022, bevelSegments: 2, curveSegments: 24 });
-  g.translate(0, 0, -.035);
-  const a = [T(g, 0xffcc52), T(new THREE.TorusGeometry(.277, .026, 7, 28), 0xffe495)];
-  a.push(T(cyl(.145, .145, .085, 18), 0xffdc68, mtx([0, 0, .042], [Math.PI / 2, 0, 0])));
-  for (let i = 0; i < 12; i++) { const q = i / 12 * Math.PI * 2; a.push(T(ball(.025, 1, 7), 0xfff0a3, mtx([Math.cos(q) * .222, Math.sin(q) * .222, .05]))); }
-  for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2; a.push(T(block(.024, .09, .025, .006), 0xffb739, mtx([Math.cos(q) * .105, Math.sin(q) * .105, .09], [0, 0, q + Math.PI / 2]))); }
-  return merge(a);
+function coin() { // tiền đồng cổ lỗ vuông "Quang Trung thông bảo": chữ và gờ nằm ở texture
+  const R = .36, q = .088, s = new THREE.Shape(); s.absarc(0, 0, R, 0, Math.PI * 2); const o = new THREE.Path(); o.moveTo(-q, -q); o.lineTo(-q, q); o.lineTo(q, q); o.lineTo(q, -q); o.lineTo(-q, -q); s.holes.push(o);
+  const g = new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 1, curveSegments: 20 }); g.translate(0, 0, -.025);
+  const a = [T(g, 0xffcc52)]; for (const z of [-1, 1]) { a.push(T(new THREE.TorusGeometry(R - .008, .028, 6, 32), 0xffe08a, mtx([0, 0, z * .03]))); for (let i = 0; i < 4; i++) { const t = i * Math.PI / 2; a.push(T(new THREE.BoxGeometry(.226, .03, .03), 0xffe08a, mtx([Math.cos(t + 1.5708) * .104, Math.sin(t + 1.5708) * .104, z * .036], [0, 0, t]))); } }
+  const m = merge(a), p = m.attributes.position, uv = m.attributes.uv, n = m.attributes.normal; for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + (n.getZ(i) < -.2 ? -1 : 1) * p.getX(i) / (R * 2 + .024), .5 + p.getY(i) / (R * 2 + .024)); return m;
 }
 function gem() {
   // Hai lớp facet lệch nhau tạo cảm giác lõi ngọc đang phát sáng nhưng vẫn dùng một draw call.
