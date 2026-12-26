@@ -24,9 +24,9 @@ export class Particles {
   update(dt) { const { p, v, l, c, s, col } = this; if (!col) return; for (let i = 0; i < N; i++) { if (l[i] <= 0) { s[i] = 0; continue; } l[i] -= dt; const k = i * 3, q = Math.max(0, l[i] / this.ml[i]); v[k + 1] -= this.g[i] * dt; p[k] += v[k] * dt; p[k + 1] += v[k + 1] * dt; p[k + 2] += v[k + 2] * dt; const f = Math.min(1, q * 2.2, (1 - q) * 9 + .2) * this.a0[i], add = col[i * 4 + 3]; c[i * 4] = col[i * 4] * f; c[i * 4 + 1] = col[i * 4 + 1] * f; c[i * 4 + 2] = col[i * 4 + 2] * f; c[i * 4 + 3] = add ? 0 : f; s[i] = this.s0[i] * (add ? .5 + q * .5 : 1.7 - q * .8); } for (const n of ['position', 'col', 'sz']) this.geo.attributes[n].needsUpdate = true; }
 }
 
-const Grade = { uniforms: { tDiffuse: { value: null }, sun: { value: new THREE.Vector3() }, ray: { value: new THREE.Color() }, asp: { value: 1 }, danger: { value: 0 }, speed: { value: 0 }, t: U.uTime },
+const Grade = { uniforms: { tDiffuse: { value: null }, sun: { value: new THREE.Vector3() }, ray: { value: new THREE.Color() }, asp: { value: 1 }, danger: { value: 0 }, speed: { value: 0 }, lines: { value: 0 }, flash: { value: new THREE.Vector4() }, t: U.uTime },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform vec3 sun, ray; uniform float asp, danger, speed, t;
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform vec3 sun, ray; uniform float asp, danger, speed, lines, t; uniform vec4 flash;
   float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
   void main(){ vec2 c=vUv-.5; vec3 col;
     if(speed>.01){ col=vec3(0.); float w=0.; for(int i=0;i<7;i++){ float k=1.-float(i)*.0055*speed*smoothstep(.12,.7,length(c)); col+=texture2D(tDiffuse,.5+c*k).rgb; w+=1.; } col/=w; } else col=texture2D(tDiffuse,vUv).rgb;
@@ -34,16 +34,21 @@ const Grade = { uniforms: { tDiffuse: { value: null }, sun: { value: new THREE.V
       vec2 e=(vUv-sun.xy)*vec2(asp,1.); col+=ray*s*.030*sun.z*exp(-dot(e,e)*1.6); }
     float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,1.14); col=mix(col*vec3(.94,1.,1.07),col*vec3(1.05,1.,.95),smoothstep(0.,.8,l));
     float v=dot(c*vec2(1.05,1.15),c*vec2(1.05,1.15)); col*=1.-v*.85; col=mix(col,vec3(.55,.02,.0)*(.4+l),danger*smoothstep(.12,.6,v)*.8);
+    if(lines>.01){ float u=atan(c.y,c.x)*30./3.14159, w=abs(fract(u)-.5), n=h(vec2(floor(u),floor(t*16.))), r=length(c*vec2(asp,1.)); col=mix(col,vec3(1.,.96,.88),step(.84,n)*(1.-smoothstep(.03,.11,w))*smoothstep(.38,1.,r)*lines*.4); }
+    col=mix(col,flash.rgb,flash.w*(.3+smoothstep(.04,.45,v)*.7));
     gl_FragColor=vec4(max(col,0.),1.); }` };
 
 export class Post {
   constructor(r, scene, cam) {
     this.r = r; this.cam = cam; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-    const c = this.c = new EffectComposer(r, this.rt); c.addPass(new RenderPass(scene, cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .55, 1.0); c.addPass(this.bloom); this.grade = new ShaderPass(Grade); c.addPass(this.grade); c.addPass(new OutputPass()); this.v = new THREE.Vector3(); this.d = new THREE.Vector3();
+    const c = this.c = new EffectComposer(r, this.rt); c.addPass(new RenderPass(scene, cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .55, 1.0); c.addPass(this.bloom); this.grade = new ShaderPass(Grade); c.addPass(this.grade); c.addPass(new OutputPass()); this.v = new THREE.Vector3(); this.d = new THREE.Vector3(); this.fl = this.grade.uniforms.flash.value;
   }
   size(w, h, pr) { this.c.setPixelRatio(pr); this.c.setSize(w, h); this.grade.uniforms.asp.value = w / h; }
-  render(danger, speed) {
-    const u = this.grade.uniforms, d = this.cam.getWorldDirection(this.d), k = Math.max(0, d.dot(U.uSunDir.value)); this.v.copy(this.cam.position).addScaledVector(U.uSunDir.value, 300).project(this.cam);
-    u.sun.value.set(this.v.x * .5 + .5, this.v.y * .5 + .5, THREE.MathUtils.smoothstep(k, .45, .85)); u.ray.value.copy(U.uSunFog.value); u.danger.value = danger; u.speed.value = speed; this.c.render();
+  // clear = 1 (vòng tuyết): nền sáng khắp nơi nên tắt gần hết tia nắng, bloom, nhoè tốc độ để hình rõ nét
+  setClear(on) { this.clear = on ? 1 : 0; this.bloom.strength = on ? .12 : .42; this.bloom.threshold = on ? 1.6 : 1.0; }
+  render(danger, speed, lines = 0) {
+    if (this.clear) speed *= .3;
+    const u = this.grade.uniforms, d = this.cam.getWorldDirection(this.d), k = Math.max(0, d.dot(U.uSunDir.value)) * (this.clear ? .12 : 1); this.v.copy(this.cam.position).addScaledVector(U.uSunDir.value, 300).project(this.cam);
+    u.sun.value.set(this.v.x * .5 + .5, this.v.y * .5 + .5, THREE.MathUtils.smoothstep(k, .45, .85)); u.ray.value.copy(U.uSunFog.value); u.danger.value = danger; u.speed.value = speed; u.lines.value = lines; this.c.render();
   }
 }

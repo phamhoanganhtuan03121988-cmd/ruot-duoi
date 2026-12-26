@@ -36,7 +36,11 @@ const lampTex = () => canvasTex(256, 128, (g, w, h) => { const v = g.createLinea
 
 export function materials() {
   const xt = (u, c) => { const t = new THREE.TextureLoader().load(u); t.anisotropy = 8; if (c) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  Object.assign(M.gold, { map: xt(xuC, 1), normalMap: xt(xuN), normalScale: new THREE.Vector2(1.1, 1.1), roughness: .34, emissiveIntensity: .22 });
+  // xu vàng: mặt xám của ảnh gốc → vàng đậm, chữ và gờ nổi (sáng) → vàng chanh sáng
+  const gx = new THREE.CanvasTexture(document.createElement('canvas')); gx.colorSpace = THREE.SRGBColorSpace; gx.anisotropy = 8;
+  { const im = new Image(); im.onload = () => { const cv = gx.image; cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); if (!g) return; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, cv.width, cv.height), p = d.data, lo = [201, 132, 18], hi = [255, 232, 120];
+      for (let i = 0; i < p.length; i += 4) { const l = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255, k = Math.min(1, Math.max(0, (l - .3) / .55)); for (let c = 0; c < 3; c++) p[i + c] = lo[c] + (hi[c] - lo[c]) * k; } g.putImageData(d, 0, 0); gx.needsUpdate = true; }; im.src = xuC; }
+  Object.assign(M.gold, { map: gx, normalMap: xt(xuN), normalScale: new THREE.Vector2(1.1, 1.1), color: new THREE.Color(0xffffff), metalness: .55, roughness: .3, emissive: new THREE.Color(0xffb020), emissiveIntensity: .32, vertexColors: false }); M.gold.needsUpdate = true;
   const cy = clayTex(), bd = bondTex(), pl = plasterTex(), rf = roofTex(), n2 = (x) => new THREE.Vector2(x, x), lm = lampTex();
   M.clay = std({ ...cy, vertexColors: true, roughness: .74, normalScale: n2(.8) }, { moss: -.9, wet: 1 });
   M.slab = std({ ...cy, vertexColors: true, roughness: .7, normalScale: n2(1.1) }, { moss: -.7, wet: .8 });

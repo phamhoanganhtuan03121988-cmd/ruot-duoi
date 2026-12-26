@@ -9,6 +9,9 @@ export const PALETTES = [
   { name: 'Đêm hoa đăng', top: c(0x060a24), mid: c(0x24356e), hor: c(0x3a3a68), sun: c(0xa9c4ff), sunI: 2.2, sunFog: c(0x8a90d8).multiplyScalar(.7), hemiS: c(0x5c74c0), hemiG: c(0x3a2430), hemiI: 1.05, dens: .0092, water: c(0x0a1c34), elev: .6, az: -.6, night: 1, exp: 1.18, disc: .55 },
   { name: 'Sương sớm', top: c(0x6aaed0), mid: c(0xf2dcc8), hor: c(0xe2e0d6), sun: c(0xfff0d0), sunI: 4.2, sunFog: c(0xfff0d0).multiplyScalar(1.12), hemiS: c(0xc0dcec), hemiG: c(0x6e6a48), hemiI: 1.15, dens: .0098, water: c(0x3a7a70), elev: .5, az: -.9, night: 0, exp: .94, disc: 1 },
 ];
+// trời tuyết: chỉ dùng cố định cho vòng tuyết, không nằm trong vòng đổi giờ của chạy vô tận
+PALETTES.push({ name: 'Tuyết', top: c(0x4f86c0), mid: c(0xaecbe2), hor: c(0xcfdeea), sun: c(0xfff0dc), sunI: 3.6, sunFog: c(0xfff6ea), hemiS: c(0xc4d6ea), hemiG: c(0x6a7686), hemiI: 1.05, dens: .0085, water: c(0xb8cddd), elev: .38, az: .3, night: 0, exp: .72, disc: .8 }); // trời xanh trong, nắng xiên, bớt chói để tuyết không cháy trắng
+const CYC = 4;
 
 export class Env {
   constructor(scene, renderer) {
@@ -39,7 +42,7 @@ export class Env {
           vec3 mc=mix(top*.35+hor*.22,fogc,.78-.2*f); mc=mix(mc,fogc,smoothstep(hh,-.005,y)*.85); col=mix(col,mc,e); }
         col=mix(col,fogc,smoothstep(.035,-.02,y)); gl_FragColor=vec4(col,1.); }`,
     })); this.sky.frustumCulled = false; this.sky.renderOrder = -10; scene.add(this.sky);
-    this.wu = { wc: { value: c(0) }, sunC: u.sunC, top: u.top, mid: u.mid, hor: u.hor, uTime: U.uTime, uSunDir: U.uSunDir, uSunFog: U.uSunFog, uNoise: U.uNoise, fogColor: { value: scene.fog.color }, dens: { value: .01 } };
+    this.wu = { wc: { value: c(0) }, sunC: u.sunC, top: u.top, mid: u.mid, hor: u.hor, uTime: U.uTime, uSunDir: U.uSunDir, uSunFog: U.uSunFog, uNoise: U.uNoise, uFogY: U.uFogY, uFogK: U.uFogK, fogColor: { value: scene.fog.color }, dens: { value: .01 } };
     this.water = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       uniforms: this.wu, vertexShader: `varying vec3 vWp; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWp=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `varying vec3 vWp; uniform vec3 wc,sunC,top,mid,hor,uSunDir,uSunFog,fogColor; uniform float uTime,dens; uniform sampler2D uNoise; ${FOG_GLSL}
@@ -55,21 +58,21 @@ export class Env {
   }
   // k: vị trí liên tục trên vòng palette
   set(k, force) {
-    const n = PALETTES.length, i = Math.floor(k) % n, f0 = k - Math.floor(k), f = THREE.MathUtils.smoothstep(f0, .62, 1), A = PALETTES[i], B = PALETTES[(i + 1) % n], q = this.cur;
+    const fix = k >= CYC && k === Math.floor(k) && k < PALETTES.length, n = CYC, i = fix ? k : Math.floor(k) % n, f0 = fix ? 0 : k - Math.floor(k), f = THREE.MathUtils.smoothstep(f0, .62, 1), A = PALETTES[i], B = fix ? A : PALETTES[(i + 1) % n], q = this.cur;
     for (const key in A) { const a = A[key], b = B[key]; if (a.isColor) q[key].copy(a).lerp(b, f); else if (typeof a === 'number') q[key] = a + (b - a) * f; }
     // mặt trời lặn hẳn rồi mới đổi vị trí -> giảm sáng giữa lúc chuyển
     const dip = 1 - .55 * Math.sin(f * Math.PI);
     U.uSunDir.value.set(-Math.sin(q.az) * Math.cos(q.elev), Math.sin(q.elev), -Math.cos(q.az) * Math.cos(q.elev)); U.uSunFog.value.copy(q.sunFog); { const e = Math.max(q.elev, .92), z = q.az + .35; (this.ld ??= new THREE.Vector3()).set(-Math.sin(z) * Math.cos(e), Math.sin(e), -Math.cos(z) * Math.cos(e)); } // nắng rọi cao hơn mặt trời một chút để lọt qua tán lá
     this.sun.color.copy(q.sun); this.sun.intensity = q.sunI * dip; this.hemi.color.copy(q.hemiS); this.hemi.groundColor.copy(q.hemiG); this.hemi.intensity = q.hemiI;
     const u = this.u; u.top.value.copy(q.top); u.mid.value.copy(q.mid); u.hor.value.copy(q.hor); u.sunC.value.copy(q.sun); u.night.value = q.night; u.disc.value = q.disc;
-    this.wu.wc.value.copy(q.water); this.wu.dens.value = q.dens; this.scene.fog.color.copy(q.hor); this.scene.fog.density = q.dens; this.r.toneMappingExposure = q.exp;
+    this.wu.wc.value.copy(q.water); this.wu.dens.value = q.dens; this.scene.fog.color.copy(q.hor); this.scene.fog.density = q.dens * (this.fogMul ?? 1); this.wu.dens.value = q.dens * (this.fogMul ?? 1); this.r.toneMappingExposure = q.exp;
     const key = i + Math.round(f * 5) / 5; if (force || key !== this.lastK) { this.lastK = key; const p = this.sky.parent; this.envScene.add(this.sky); const rt = this.pm.fromScene(this.envScene, 0, 1, 500); p?.add(this.sky); if (!p) this.scene.add(this.sky); this.rt?.dispose(); this.rt = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = .55; }
-    return PALETTES[f > .5 ? (i + 1) % n : i].name;
+    return PALETTES[f > .5 && !fix ? (i + 1) % n : i].name;
   }
   follow(p, fwd) {
     this.water.position.x = p.x; this.water.position.z = p.z;
     const x = p.x + fwd.x * 22, z = p.z + fwd.z * 22, g = 68 / 2048 * 4; // bám lưới để bóng không rung
-    this.sun.target.position.set(Math.round(x / g) * g, 0, Math.round(z / g) * g); this.sun.position.copy(this.sun.target.position).addScaledVector(this.ld, 65);
+    this.sun.target.position.set(Math.round(x / g) * g, p.y, Math.round(z / g) * g); this.sun.position.copy(this.sun.target.position).addScaledVector(this.ld, 65);
     this.torch.position.set(p.x + fwd.x * 1.5, p.y + 3, p.z + fwd.z * 1.5); this.torch.intensity = this.cur.night * 26 * (.92 + .08 * Math.sin(U.uTime.value * 11));
   }
 }

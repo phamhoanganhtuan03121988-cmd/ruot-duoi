@@ -153,17 +153,19 @@ export const noiseTex = dataTex(256, i => [clamp((nA[i] - .5) * 2 + .5) * 255, c
 
 // ---------- uniform dùng chung toàn cảnh ----------
 export const U = {
-  uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(0, .4, -1).normalize() }, uSunFog: { value: new THREE.Color() },
+  uTime: { value: 0 }, uFogY: { value: 0 }, uFogK: { value: 1 }, uSunDir: { value: new THREE.Vector3(0, .4, -1).normalize() }, uSunFog: { value: new THREE.Color() },
   uNoise: { value: noiseTex }, uWarm: { value: 1 }, uPlayer: { value: new THREE.Vector3() }, uCrack: { value: null },
 };
 
 export const FOG_GLSL = `
+uniform float uFogY, uFogK;
 vec3 applyFog(vec3 col, vec3 wp, vec3 fc, float dens){
   vec3 rd = wp - cameraPosition; float d = length(rd); rd /= d;
   float f = 1. - exp(-d*d*dens*dens);
-  float hh = exp(-max((wp.y + cameraPosition.y)*.5 + 6., 0.)*.30);
-  float low = exp(-max(wp.y + 7., 0.)*.42);
-  f = max(f, 1. - exp(-d*(.012*low + .02*hh)));
+  float hy = wp.y - uFogY, cy = cameraPosition.y - uFogY; // độ cao so với mặt đất đang chạy (suối đổ dốc dần không làm sương dày lên)
+  float hh = exp(-max((hy + cy)*.5 + 6., 0.)*.30);
+  float low = exp(-max(hy + 7., 0.)*.42);
+  f = max(f, 1. - exp(-d*(.012*low + .02*hh)*uFogK));
   float s = max(dot(rd, uSunDir), 0.);
   vec3 c = mix(fc, uSunFog, pow(s, 5.)*.75);
   return mix(col, c, clamp(f, 0., 1.));
