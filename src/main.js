@@ -287,23 +287,32 @@ function step(dt) {
 }
 
 // ---- hiển thị ----
-const Q = { low: { pr: .75, sh: 1024, ms: 0 }, med: { pr: 1, sh: 2048, ms: 4 }, high: { pr: 1.5, sh: 2048, ms: 4 } }; let dyn = 1;
+// điện thoại (màn cảm ứng): bỏ khử răng cưa 4x trên ảnh HDR (rất nặng với GPU di động), thay bằng độ phân giải cao hơn; tắt bớt hiệu ứng hậu kỳ ở mức thấp/vừa
+const MOB = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
+const Q = MOB ? { low: { pr: 1, sh: 1024, ms: 0, fx: 0 }, med: { pr: 1.5, sh: 1024, ms: 0, fx: 1 }, high: { pr: 2, sh: 2048, ms: 0, fx: 2 } }
+  : { low: { pr: .75, sh: 1024, ms: 0, fx: 0 }, med: { pr: 1, sh: 2048, ms: 4, fx: 2 }, high: { pr: 1.5, sh: 2048, ms: 4, fx: 2 } };
+let dyn = 1, dynLock = false, prevA = 0, lowered = false;
 // camera va nhà: tia từ đầu nhân vật tới chỗ đặt máy, chạm tường nhà (khúc này, khúc trước, khúc rẽ) thì kéo máy vào trước tường
 const _ray = new THREE.Raycaster(), _hd = new THREE.Vector3(), _cd = new THREE.Vector3(), _occ = [];
 function camHit(target, cp) { const sg = S.seg; if (!sg || S.md !== 'alley') return; _occ.length = 0; for (const q of [sg, sg.parent, sg.exits?.L, sg.exits?.R]) if (q?.occ) _occ.push(...q.occ); if (!_occ.length) return;
   _hd.copy(target); _hd.y += 1.6; _cd.subVectors(cp, _hd); const d = _cd.length(); if (d < .5) return; _cd.divideScalar(d); _ray.set(_hd, _cd); _ray.far = d + .3;
   const h = _ray.intersectObjects(_occ, false)[0]; if (h) cp.copy(_hd).addScaledVector(_cd, Math.max(1.2, h.distance - .45)); }
-function resize() { const q = Q[save.q], w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, q.pr) * dyn; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); for (const t of [post.c.renderTarget1, post.c.renderTarget2]) if (t.samples !== q.ms) { t.samples = q.ms; t.dispose(); } post.size(w, h, pr); cam.aspect = w / h; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = h * pr * .9; const m = env.sun.shadow; if (m.mapSize.x !== q.sh) { m.mapSize.set(q.sh, q.sh); m.map?.dispose(); m.map = null; } }
+function resize() { const q = Q[save.q] || Q.high, w = innerWidth, h = innerHeight, pr = Math.max(1, Math.min(devicePixelRatio || 1, q.pr) * dyn); post.setFx(q.fx); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); for (const t of [post.c.renderTarget1, post.c.renderTarget2]) if (t.samples !== q.ms) { t.samples = q.ms; t.dispose(); } post.size(w, h, pr); cam.aspect = w / h; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = h * pr * .9; const m = env.sun.shadow; if (m.mapSize.x !== q.sh) { m.mapSize.set(q.sh, q.sh); m.map?.dispose(); m.map = null; } }
 addEventListener('resize', resize);
 const mini = new MiniMap(document.createElement('canvas'));
 const draw = () => post.render(S.mode === 'intro' ? ss(S.introT, 1.2, 1.6) * .55 : S.mode === 'run' || S.dead ? THREE.MathUtils.clamp((7 - S.gap) / 4.5, 0, 1) * (S.t > 3 || S.dead ? 1 : .3) : 0, S.mode === 'run' ? (S.pw.boost > 0 ? 1.6 : THREE.MathUtils.clamp((S.speed - 13) / 14, 0, .7)) : 0, S.mode === 'run' ? (S.pw.boost > 0 ? 1 : THREE.MathUtils.clamp((S.speed - 19) / 10, 0, .45)) : 0);
-const ui = new UI({ save, quests, mini, setLevel, LEVELS, persist, S, score, DUR, HEROES, audio, start, intro, skipIntro, spin, toMenu, revive, pause, setHero, resize: () => { dyn = 1; resize(); } });
+const ui = new UI({ save, quests, mini, setLevel, LEVELS, persist, S, score, DUR, HEROES, audio, start, intro, skipIntro, spin, toMenu, revive, pause, setHero, resize: () => { dyn = 1; dynLock = false; resize(); } });
 let last = performance.now(), ft = 0, fn = 0;
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .05);
   if (S.mode !== 'pause') { let r = dt * (S.slow > 0 ? S.slowK : 1); S.slow = (S.slow || 0) - dt; while (r > 1e-5) { const d = Math.min(r, 1 / 50); step(d); r -= d; } } draw(); ui.hud(); if (ui.cur === 'hud') mini.draw({ S, pos, beast, B2, LANE });
   // tự giảm độ phân giải khi máy yếu
-  if (raw < .2 && S.mode === 'run') { ft += raw; if (++fn === 90) { const a = ft / fn; if (a > 1 / 42 && dyn > .55) { dyn = Math.max(.55, dyn - .12); resize(); } ft = fn = 0; } }
+  // giảm độ phân giải khi máy yếu, nhưng không dưới 75%; nếu hạ mà không nhanh hơn (máy khoá 30 hình/giây) thì trả lại độ nét và thôi hạ; máy rảnh thì nâng dần lên
+  if (raw < .2 && S.mode === 'run') { ft += raw; if (++fn === 90) { const a = ft / fn;
+      if (lowered && a > prevA * .93) { dyn = Math.min(1, dyn + .1); dynLock = true; resize(); }
+      else if (!dynLock && a > 1 / 42 && dyn > .75) { dyn = Math.max(.75, dyn - .1); resize(); lowered = true; prevA = a; ft = fn = 0; return; }
+      else if (a < 1 / 56 && dyn < 1) { dyn = Math.min(1, dyn + .05); resize(); }
+      lowered = false; ft = fn = 0; } }
 }
 window.G_ = { T0: performance.now(),  S, step, draw, input, start, toMenu, world, env, cam, renderer, scene, die, finish, save, ui, audio, fx, beast, get hero() { return hero; } };
 mark('objs'); resize(); toMenu(); mark('world');

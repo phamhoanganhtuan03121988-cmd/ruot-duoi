@@ -45,10 +45,12 @@ export class Post {
   }
   size(w, h, pr) { this.c.setPixelRatio(pr); this.c.setSize(w, h); this.grade.uniforms.asp.value = w / h; }
   // clear = 1 (vòng tuyết): nền sáng khắp nơi nên tắt gần hết tia nắng, bloom, nhoè tốc độ để hình rõ nét
+  // fx 0: không hào quang, không tia nắng, không nhoè tốc độ; 1: chỉ hào quang nhẹ; 2: đủ
+  setFx(n) { this.fx = n; this.bloom.enabled = n > 0; }
   setClear(on) { this.clear = on ? 1 : 0; this.bloom.strength = on ? .12 : .42; this.bloom.threshold = on ? 1.6 : 1.0; }
   render(danger, speed, lines = 0) {
-    if (this.clear) speed *= .3;
-    const u = this.grade.uniforms, d = this.cam.getWorldDirection(this.d), k = Math.max(0, d.dot(U.uSunDir.value)) * (this.clear ? .12 : 1); this.v.copy(this.cam.position).addScaledVector(U.uSunDir.value, 300).project(this.cam);
+    if (this.clear) speed *= .3; if (this.fx < 2) speed = 0;
+    const u = this.grade.uniforms, d = this.cam.getWorldDirection(this.d), k = Math.max(0, d.dot(U.uSunDir.value)) * (this.clear ? .12 : 1) * (this.fx < 2 ? 0 : 1); this.v.copy(this.cam.position).addScaledVector(U.uSunDir.value, 300).project(this.cam);
     u.sun.value.set(this.v.x * .5 + .5, this.v.y * .5 + .5, THREE.MathUtils.smoothstep(k, .45, .85)); u.ray.value.copy(U.uSunFog.value); u.danger.value = danger; u.speed.value = speed; u.lines.value = lines; this.c.render();
   }
 }
