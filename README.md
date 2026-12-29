@@ -17,3 +17,4 @@ Mở `RuotDuoi.html` bằng Chrome hoặc Edge là chơi được, không cần 
 
 Nhạc nền, tiếng nhặt xu, nhặt ngọc, bùa và nút bấm được soạn riêng cho game bằng `tools/nhac/soan.py`, có dùng mẫu trống lễ hội, trống đồng và tiếng xu của TiengDong.com.
 Phông chữ: Phudu, Be Vietnam Pro (SIL OFL). Thư viện 3D: three.js (MIT).
+- Nhân vật (29/12/2026): cả bốn nhân vật đều dựng bằng Blender (`src/actor.js`, dữ liệu trong `assets/ti`, `lan`, `an`, `hung`). An Rừng là `guide`, Hùng Hổ là `hung`. Mã dựng ở `tools/blender-an`, `tools/blender-hung`, `tools/blender-lan`.

@@ -51,10 +51,10 @@ def headtex(o,S): # da sạch: một màu nền ấm, ửng nhẹ theo khối m�
     # lông mày
     u=x/1.1*.816; v=171.4-z/.95*.816; f=samp(IMGL,u2X(u),v2Y(v)); L_=f@[.3,.59,.11]; X=604.8+u/.1215; Y=528+(v-171.4)/.14075; m=np.zeros(X.shape)
     for p in ([(240,408),(350,382),(530,436)],[(680,436),(860,382),(965,408)]): px_=[q[0] for q in p]; m=np.maximum(m,ss(34,22,abs(Y-np.interp(X,px_,[q[1] for q in p])))*ss(px_[0]-12,px_[0]+6,X)*ss(px_[2]+12,px_[2]-6,X))
-    edge=ss(330,300,abs(X-604.8)); bw_=ss(.20,.07,L_)*m*fr; c=mixc(c,'#2c1d1a',.92*bw_*(1-.0*edge))
+    tb=(ax-13)/42.; bz=np.interp(tb,[0,.25,.5,.68,.85,1.],[17.2,19.8,22.2,23.4,22.9,20.9]); bh=np.interp(tb,[-.05,.05,.30,.65,1.,1.05],[.4,2.35,2.75,2.0,.6,.1]); hr=.5+.5*np.sin((ax*.9+(z-bz)*1.5)*2.9+3*ns(P,160)); bw_=ss(1.15,.55,abs(z-bz)/bh)*ss(-.05,.08,tb)*ss(1.05,.9,tb)*fr; c=mixc(c,'#2f1f1a',bw_*(.72+.24*hr))
     # môi: theo hình môi trong ảnh, viền mềm
-    rb=(f[...,0]-f[...,1])/np.maximum(f[...,0],.05); lm=np.zeros(X.shape); xx=(X-604.8)/150.; ce=np.interp(abs(X-604.8),[0,75,148],[908,901,878]); hu=np.interp(abs(X-604.8),[0,16,38,75,115,148],[44,49,51,38,18,3]); hl=np.interp(abs(X-604.8),[0,40,80,115,148],[52,49,37,20,2]); lm=ss(5,-5,Y-ce-hl)*ss(5,-5,ce-hu-Y)*ss(152,143,abs(X-604.8))*(y<12)
-    sh=np.where(Y<ce,.88,1.04)+.10*np.exp(-((Y-ce-26)/12.)**2)*ss(90,30,abs(X-604.8)); lc=A3('#b9543f')*sh[...,None]*(1+.06*ns(P*[1,.2,.2],900))[...,None]; c=c*(1-.92*lm[...,None])+lc*.92*lm[...,None]
+    rb=(f[...,0]-f[...,1])/np.maximum(f[...,0],.05); lm=np.zeros(X.shape); xx=(X-604.8)/150.; ce=np.interp(abs(X-604.8),[0,75,148],[908,902,868]); hu=np.interp(abs(X-604.8),[0,16,38,75,115,148],[44,49,50,37,17,3]); hl=np.interp(abs(X-604.8),[0,40,80,115,148],[44,41,31,16,2]); lm=ss(5,-5,Y-ce-hl)*ss(5,-5,ce-hu-Y)*ss(152,143,abs(X-604.8))*(y<12)
+    sh=np.where(Y<ce,.88,1.04)+.10*np.exp(-((Y-ce-26)/12.)**2)*ss(90,30,abs(X-604.8)); lc=A3('#b5513f')*sh[...,None]*(1+.06*ns(P*[1,.2,.2],900))[...,None]; c=c*(1-.86*lm[...,None])+lc*.86*lm[...,None]
     c=mixc(c,'#1a1213',.94*scalp(P)); sa=bake(o,S,'@sac')[...,0]; ao=bake(o,S,'ao',.03,32)[...,:1]; ao=np.where((sa>.02)[...,None],1,ao); c=c*(.70+.30*ao); nos=(z>-47); c=mixc(c,SK*np.array([.30,.12,.09]),.85*ss(.10,.55,-N[...,2])*np.exp(-((ax-6.4)/3.0)**4)*ss(-49,-46,z)*ss(-34,-38,z)*(y<0))
     c=mixc(c,np.where(nos[...,None],SK*np.array([.45,.22,.16]),SK*np.array([.78,.34,.29])),ss(.0,.10,sa)); c=mixc(c,'#4a1712',ss(.12,.34,sa)); c=mixc(c,'#1c0605',ss(.40,.85,sa)); return c,nmap(.5*ns(P,520)+.5*ns(P,230),S,.03)
 CR=.30; IMGL=lin(IMG)
@@ -76,7 +76,7 @@ if not os.environ.get('HO'): # HO=1: chỉ làm lại đầu và tóc
     yp=np.full(u.shape,600.); 
     for _ in range(4): L_=np.interp(yp,[385,640],[946,967]); R_=np.interp(yp,[130,572],[1015,1150]); xp=L_+(R_-L_)*np.clip(u,0,1); yp=640-68*(xp-967)/183-np.maximum(v,0)*823
     mt=samp(GM,xp,yp)[...,0]*(K==11)*ss(.012,.016,v)*ss(.36,.33,v)*ss(.055,.075,u)*ss(.955,.93,u)
-    xs=52+186*np.clip(u,0,1); ys=np.interp(xs,[45,60,80,130,180,235],[628,600,583,565,561,576])-9-np.maximum(v-.004,0)*1500; mt=np.maximum(mt,samp(GM,xs,ys)[...,0]*(K==12)*ss(.004,.007,v)*ss(.090,.082,v))
+    xs=52+186*np.clip(u,0,1); ys=np.interp(xs,[45,60,80,130,180,235],[628,600,583,565,561,576])-9-np.maximum(v-.004,0)*1500; mt=np.maximum(mt,samp(GM,xs,ys)[...,0]*(K==12)*ss(.004,.007,v)*ss(.090,.082,v)*(1-(xs>214)*(ys<514)))
     c=mixc(c,GOC*(1+.25*ns(P,900))[...,None],mt*.95); h=h+1.6*mt; m=K==13; c=np.where(m[...,None],A3('#c08a2e')*(1+.22*ns(P,700)+.10*fbm(P,40))[...,None],c); h=np.where(m,ns(P,600),h); c=c*(.50+.50*ao); fin(o,'shirt',c,h,.92,.10)
     o=D['pants']; P=bake(o,SZ,'pos'); kd=bake(o,SZ,'@kd'); c=bake(o,SZ,'@col').astype(float); ao=bake(o,SZ,'ao',.08,48)[...,:1]; K,bad=kinds(kd); cl,w=linen(P,c,.30,520); m=K==15; c=np.where(m[...,None],c*(1+.25*ns(P*[1,1,.3],500)+.2*fbm(P,60))[...,None],cl); h=np.where(m,.8*ns(P,420),w*.9); c=c*(.48+.52*ao)*np.array([1.05,1.,.95]); fin(o,'pants',c,h,.94,.11)
     o=D['body']; S2=SZ//2; P=bake(o,S2,'pos'); ao=bake(o,S2,'ao',.04,48)[...,:1]; c=np.ones(P.shape)*SK*np.array([.98,.95,.92])*(1+.05*fbm(P,30)+.025*ns(P,300))[...,None]; c=mixc(c,SK*np.array([1.02,.68,.58]),.30*ss(.82,.74,P[...,2])*(P[...,2]>.6)); c=c*(.60+.40*ao); fin(o,'body',c,.3*ns(P,230),.55,.06,.1,sz=S2)

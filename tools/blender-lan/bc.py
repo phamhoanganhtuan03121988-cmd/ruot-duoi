@@ -29,6 +29,7 @@ for c in C:
     k=np.array(sorted(RN)); al=A_[k]; up=np.array([P_[RN[i][1]] for i in k])+.008; lo=np.array([P_[RN[i][0]] for i in k])-.008
     for _ in range(3): up[1:-1]=(up[:-2]+2*up[1:-1]+up[2:])/4; lo[1:-1]=(lo[:-2]+2*lo[1:-1]+lo[2:])/4
     m0,m1=(up[0]+lo[0])/2,(up[-1]+lo[-1])/2; al=np.concatenate([[al[0]-.02],al,[al[-1]+.02]]); up=np.concatenate([[m0],up,[m1]]); lo=np.concatenate([[m0],lo,[m1]]); RIM.append((al,up,lo)); q=[dirv(al[i],up[i])*R for i in (0,len(al)//2,-1)]; print('MIDrim',sg,len(al),np.round(q,1).tolist(),'mở',np.degrees((up-lo).max()).round(1))
+RIM[0]=(-RIM[1][0][::-1],RIM[1][1][::-1],RIM[1][2][::-1]) # hai mắt đối xứng
 def lids_(uf,lf,tilt=0): # uf: mí trên xoay (phần khe mở, + lên), lf: mí dưới (+ lên)
     N=np.zeros_like(h)
     for c,r,(al,up,lo) in zip(C,re_,RIM):
@@ -86,16 +87,16 @@ V_=[];F_=[]
 def sk_(c,q,off): q=q/np.linalg.norm(q); o=outs(c,q); return c+q*((o[1] if len(o)>1 else o[0] if o else R*1.03)+off)
 def skf(p,sg,off,q,s): # chiếu lên da từ phía trước chếch ra ngoài
     d=np.array([-sg*.62,.78,0]); r=bv.ray_cast(Vector(np.array(p)-d*40),Vector(d),80); w=np.array(r[0])-d*off if r[0] is not None else np.array(p); return w
-WING=9.0
+WING=5.5
 for c,(al,up,lo) in zip(C,RIM):
     sg=np.sign(c[0]); t=np.linspace(.09,1,61); ai,ao=(al[0],al[-1]) if c[0]>0 else (al[-1],al[0]); base=len(V_); K=11; rows=0; crn=dirv(ao,np.interp(ao,al,up))
     for i,tt in enumerate(t[1:]): # dọc mí trên, từ khoé trong ra đuôi
-        a=ai+(ao-ai)*tt; p=np.interp(a,al,up); w=(.45+2.05*tt**1.2)*min(1,(tt-.08)/.16)/R; tk=min(1,(1-tt)/.12+.55)
+        a=ai+(ao-ai)*tt; p=np.interp(a,al,up); w=(.45+1.55*tt**1.2)*min(1,(tt-.08)/.16)/R; tk=min(1,(1-tt)/.12+.55)
         for j in range(K): V_.append(sk_(c,dirv(a,p-.012+(w+.075)*(j/(K-1))),.38 if 0<j<K-1 else .02))
         rows+=1
     p1=c+crn*R*1.05; q0=np.array(V_[-K:]); 
     for i in range(0,13): # đuôi viền kéo xếch ra ngoài
-        s=i/12; ctr=q0.mean(0)+np.array([sg*WING*s,0,(5.2*s+1.2*s*s)]); th=1.75*(1-s)**.9+.05; ctr=ctr+[-sg*.9*(1-s),0,.75*(1-s)]
+        s=i/12; ctr=q0.mean(0)+np.array([sg*WING*s,0,(1.6*s+.8*s*s)]); th=1.25*(1-s)**.9+.05; ctr=ctr+[-sg*.9*(1-s),0,.75*(1-s)]
         for j in range(K): V_.append(skf(ctr+[0,0,th*(2*j/(K-1)-1)],sg,.34 if 0<j<K-1 else .03,q0[j],s))
         rows+=1
     for i in range(rows-1):

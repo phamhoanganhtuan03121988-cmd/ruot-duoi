@@ -26,6 +26,7 @@ def part(name,keep):
 mx=lambda c:np.array([abs(c.x),c.y,c.z])
 # tay trần
 arm=part('body',lambda c:c.z>.66 and abs(c.x)>.17 and (mx(c)-E)@dF>-.06 and c.z<1.12)
+aq_=co(arm).copy(); exec(open('curl.py',encoding='utf8').read()); curl(arm)
 # ===== thân áo: nở từ người mẫu =====
 CUFF=.262; o=part('tunic',lambda c:(c.z>1.045 and c.z<1.372 and abs(c.x)<.125) or (abs(c.x)>=.10 and (c.z>1.1 or abs(c.x)>.165) and c.z>1.0 and (mx(c)-S)@dA<CUFF+.01 and c.z<1.40))
 bm=bmesh.new(); bm.from_mesh(o.data); 

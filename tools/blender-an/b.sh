@@ -1,0 +1,1 @@
+cd "C:/Users/KUMHO SAMCO/AppData/Local/Temp/claude/s/046931833700/scratchpad/an"; timeout ${T:-110} "/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" --disable-autoexec -b -P $1 2>&1 | grep -v "^Fra\|^Saved\|^ Time\|^$\|^Blender" | tail -${N:-30}

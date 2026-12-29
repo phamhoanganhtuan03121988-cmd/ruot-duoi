@@ -12,7 +12,7 @@ def smf(P,k,w=None): # làm mượt một trường trên mặt lưới
 bv0=BVHTree.FromPolygons(h.tolist(),PL)
 def hit(o,d): r=bv0.ray_cast(Vector(o),Vector(d),900)[0]; return np.array(r)
 F=lambda x,z:hit((x,-400,z),(0,1,0)); U=lambda x,y:hit((x,y,-175 if y<30 else -128),(0,0,1)); Sd=lambda y,z:hit((300,y,z),(-1,0,0)); Bk=lambda x,z:hit((x,400,z),(0,-1,0)); Tp=lambda y:hit((0,y,300),(0,0,-1))
-KX,KZ,KR,SH,RECE=1.46,1.38,1.42,.30,3.2
+KX,KZ,KR,SH,RECE=1.45,1.41,1.42,.22,3.2
 def bih(P0,D,fix,free): # giải song điều hoà trên lưới (gradient liên hợp): D cho trước ở ngoài free, tự nối mượt ở free
     w=1/np.maximum(np.linalg.norm(P0[eh[:,0]]-P0[eh[:,1]],axis=1),.3); g=np.bincount(eh[:,0],w,n)+np.bincount(eh[:,1],w,n); a_,b_=eh[:,0],eh[:,1]
     Lp=lambda X:X-np.stack([(np.bincount(a_,w*X[b_,k],n)+np.bincount(b_,w*X[a_,k],n))/g for k in range(X.shape[1])],1)
